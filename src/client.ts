@@ -111,4 +111,55 @@ export class PongClient implements PongClientInterface {
       functionName: 'backendOracle',
     }) as Promise<`0x${string}`>;
   }
+
+  // ── Stake ──
+
+  async approveToken(opts: ApproveOpts): Promise<Hash> {
+    this.requireWallet();
+    const token = this.resolveToken(opts.currency);
+    if (!token) throw new Error('Cannot approve native CELO');
+    const amountWei = parseUnits(opts.amount, CURRENCY_META[opts.currency].decimals);
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: token as `0x${string}`,
+      abi: erc20Abi,
+      functionName: 'approve',
+      args: [this.contractAddress as `0x${string}`, amountWei],
+      feeCurrency: this.resolveFeeCurrency(opts.currency) as `0x${string}` | undefined,
+    });
+  }
+
+  async stakeAsPlayer1(opts: StakeOpts): Promise<Hash> {
+    this.requireWallet();
+    const token = this.resolveToken(opts.currency);
+    const amountWei = token ? parseUnits(opts.amount, CURRENCY_META[opts.currency].decimals) : 0n;
+    const feeCurrency = this.resolveFeeCurrency(opts.feeCurrency || opts.currency);
+
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'stakeAsPlayer1',
+      args: [opts.roomCode, (token || ZERO_ADDRESS) as `0x${string}`, amountWei],
+      value: token ? undefined : parseEther(opts.amount),
+      feeCurrency: feeCurrency as `0x${string}` | undefined,
+    });
+  }
+
+  async stakeAsPlayer2(opts: StakeOpts): Promise<Hash> {
+    this.requireWallet();
+    const token = this.resolveToken(opts.currency);
+    const amountWei = token ? parseUnits(opts.amount, CURRENCY_META[opts.currency].decimals) : 0n;
+    const feeCurrency = this.resolveFeeCurrency(opts.feeCurrency || opts.currency);
+
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'stakeAsPlayer2',
+      args: [opts.roomCode, amountWei],
+      value: token ? undefined : parseEther(opts.amount),
+      feeCurrency: feeCurrency as `0x${string}` | undefined,
+    });
+  }
 }
