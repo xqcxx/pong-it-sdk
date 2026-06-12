@@ -1,0 +1,23 @@
+{
+  "name": "pong-it-sdk",
+  "version": "1.0.0",
+  "description": "TypeScript SDK for PONG-IT on Celo — stake, play, claim, boost",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": ["celo", "pong", "staking", "web3", "gaming", "sdk"],
+  "license": "MIT",
+  "peerDependencies": {
+    "viem": "^2.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
