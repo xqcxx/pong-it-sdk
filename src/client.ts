@@ -162,4 +162,106 @@ export class PongClient implements PongClientInterface {
       feeCurrency: feeCurrency as `0x${string}` | undefined,
     });
   }
+
+  // ── Claim ──
+
+  async claimPrize(roomCode: string, signature: string): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'claimPrize',
+      args: [roomCode, signature as `0x${string}`],
+    });
+  }
+
+  async claimRefund(roomCode: string): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'claimRefund',
+      args: [roomCode],
+    });
+  }
+
+  // ── Boost ──
+
+  async checkIn(): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'checkIn',
+    });
+  }
+
+  async claimDailyReward(): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'claimDailyReward',
+    });
+  }
+
+  async gg(roomCode: string): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'gg',
+      args: [roomCode],
+    });
+  }
+
+  async practiceMode(): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'practiceMode',
+    });
+  }
+
+  async createChallenge(roomCode: string, currency: Currency, amount: string): Promise<Hash> {
+    this.requireWallet();
+    const token = this.resolveToken(currency);
+    const amountWei = parseUnits(amount, CURRENCY_META[currency].decimals);
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'createChallenge',
+      args: [roomCode, (token || ZERO_ADDRESS) as `0x${string}`, amountWei],
+    });
+  }
+
+  async acceptChallenge(roomCode: string): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'acceptChallenge',
+      args: [roomCode],
+    });
+  }
+
+  async reportMatch(roomCode: string, score1: number, score2: number): Promise<Hash> {
+    this.requireWallet();
+    return this.walletClient.writeContract({
+      account: this.walletClient.account!,
+      address: this.contractAddress as `0x${string}`,
+      abi: PONG_ESCROW_ABI,
+      functionName: 'reportMatch',
+      args: [roomCode, score1, score2],
+    });
+  }
 }
