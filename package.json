@@ -8,8 +8,7 @@
   "scripts": {
     "build": "tsc --skipLibCheck",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "prepublishOnly": "npm run build"
+    "test:watch": "vitest"
   },
   "keywords": ["celo", "pong", "staking", "web3", "gaming", "sdk"],
   "license": "MIT",
