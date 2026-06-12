@@ -5,6 +5,8 @@ import {
   type WalletClient,
   type Transport,
   type Hash,
+  type Account,
+  type Chain as ViemChain,
 } from 'viem';
 import { celo, celoSepolia } from 'viem/chains';
 import type { Chain, Currency, PongClientConfig, StakeOpts, ApproveOpts, Match, PongClientInterface } from './types';
@@ -14,20 +16,22 @@ import { erc20Abi, parseUnits, parseEther, formatUnits } from 'viem';
 export class PongClient implements PongClientInterface {
   public walletClient?: WalletClient;
   public publicClient: PublicClient;
+  public viemChain: ViemChain;
   public chain: Chain;
   public contractAddress: string;
 
   constructor(config: PongClientConfig = {}) {
     this.walletClient = config.walletClient;
     this.chain = config.chain || 'testnet';
+    this.viemChain = this.chain === 'mainnet' ? celo : celoSepolia;
     this.contractAddress = config.contractAddress || CONTRACTS[this.chain];
 
     const transport = config.transport || viemHttp(DEFAULT_RPC[this.chain]);
 
     this.publicClient = createPublicClient({
-      chain: this.chain === 'mainnet' ? celo : celoSepolia,
+      chain: this.viemChain as any,
       transport,
-    });
+    }) as PublicClient;
   }
 
   // ── Internal helpers ──
@@ -119,14 +123,18 @@ export class PongClient implements PongClientInterface {
     const token = this.resolveToken(opts.currency);
     if (!token) throw new Error('Cannot approve native CELO');
     const amountWei = parseUnits(opts.amount, CURRENCY_META[opts.currency].decimals);
-    return this.walletClient.writeContract({
+    const feeCurrency = this.resolveFeeCurrency(opts.currency);
+
+    const writeOpts: any = {
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: token as `0x${string}`,
       abi: erc20Abi,
       functionName: 'approve',
       args: [this.contractAddress as `0x${string}`, amountWei],
-      feeCurrency: this.resolveFeeCurrency(opts.currency) as `0x${string}` | undefined,
-    });
+    };
+    if (feeCurrency) writeOpts.feeCurrency = feeCurrency;
+    return this.walletClient.writeContract(writeOpts);
   }
 
   async stakeAsPlayer1(opts: StakeOpts): Promise<Hash> {
@@ -135,15 +143,17 @@ export class PongClient implements PongClientInterface {
     const amountWei = token ? parseUnits(opts.amount, CURRENCY_META[opts.currency].decimals) : 0n;
     const feeCurrency = this.resolveFeeCurrency(opts.feeCurrency || opts.currency);
 
-    return this.walletClient.writeContract({
+    const writeOpts: any = {
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'stakeAsPlayer1',
       args: [opts.roomCode, (token || ZERO_ADDRESS) as `0x${string}`, amountWei],
-      value: token ? undefined : parseEther(opts.amount),
-      feeCurrency: feeCurrency as `0x${string}` | undefined,
-    });
+    };
+    if (!token) writeOpts.value = parseEther(opts.amount);
+    if (feeCurrency) writeOpts.feeCurrency = feeCurrency;
+    return this.walletClient.writeContract(writeOpts);
   }
 
   async stakeAsPlayer2(opts: StakeOpts): Promise<Hash> {
@@ -152,15 +162,17 @@ export class PongClient implements PongClientInterface {
     const amountWei = token ? parseUnits(opts.amount, CURRENCY_META[opts.currency].decimals) : 0n;
     const feeCurrency = this.resolveFeeCurrency(opts.feeCurrency || opts.currency);
 
-    return this.walletClient.writeContract({
+    const writeOpts: any = {
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'stakeAsPlayer2',
       args: [opts.roomCode, amountWei],
-      value: token ? undefined : parseEther(opts.amount),
-      feeCurrency: feeCurrency as `0x${string}` | undefined,
-    });
+    };
+    if (!token) writeOpts.value = parseEther(opts.amount);
+    if (feeCurrency) writeOpts.feeCurrency = feeCurrency;
+    return this.walletClient.writeContract(writeOpts);
   }
 
   // ── Claim ──
@@ -169,22 +181,24 @@ export class PongClient implements PongClientInterface {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'claimPrize',
       args: [roomCode, signature as `0x${string}`],
-    });
+    } as any);
   }
 
   async claimRefund(roomCode: string): Promise<Hash> {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'claimRefund',
       args: [roomCode],
-    });
+    } as any);
   }
 
   // ── Boost ──
@@ -193,41 +207,45 @@ export class PongClient implements PongClientInterface {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'checkIn',
-    });
+    } as any);
   }
 
   async claimDailyReward(): Promise<Hash> {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'claimDailyReward',
-    });
+    } as any);
   }
 
   async gg(roomCode: string): Promise<Hash> {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'gg',
       args: [roomCode],
-    });
+    } as any);
   }
 
   async practiceMode(): Promise<Hash> {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'practiceMode',
-    });
+    } as any);
   }
 
   async createChallenge(roomCode: string, currency: Currency, amount: string): Promise<Hash> {
@@ -236,32 +254,35 @@ export class PongClient implements PongClientInterface {
     const amountWei = parseUnits(amount, CURRENCY_META[currency].decimals);
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'createChallenge',
       args: [roomCode, (token || ZERO_ADDRESS) as `0x${string}`, amountWei],
-    });
+    } as any);
   }
 
   async acceptChallenge(roomCode: string): Promise<Hash> {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'acceptChallenge',
       args: [roomCode],
-    });
+    } as any);
   }
 
   async reportMatch(roomCode: string, score1: number, score2: number): Promise<Hash> {
     this.requireWallet();
     return this.walletClient.writeContract({
       account: this.walletClient.account!,
+      chain: this.viemChain,
       address: this.contractAddress as `0x${string}`,
       abi: PONG_ESCROW_ABI,
       functionName: 'reportMatch',
       args: [roomCode, score1, score2],
-    });
+    } as any);
   }
 }
